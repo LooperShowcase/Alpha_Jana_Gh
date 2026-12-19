@@ -1,0 +1,1030 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>The Grand Archive — Interactive Library</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts for Editorial & Library Aesthetics -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400&family=Inter:wght@300;400;500&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        display: ['Cinzel', 'serif'],
+                        serif: ['Cormorant Garamond', 'serif'],
+                        sans: ['Inter', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Custom 3D Perspective & Realistic Wood/Book Textures */
+        :root {
+            --wood-dark: #2c1810;
+            --wood-mid: #432618;
+            --wood-light: #5c3624;
+            --paper-color: #f7f3e8;
+            --paper-shadow: #e2dac3;
+        }
+
+        body {
+            background: radial-gradient(circle at 50% 20%, #241b15 0%, #120d0a 100%);
+            overflow-x: hidden;
+        }
+
+        /* Ambient Warm Lamp Glow */
+        .ambient-glow {
+            background: radial-gradient(circle at 50% 0%, rgba(255, 198, 125, 0.14) 0%, rgba(0, 0, 0, 0) 70%);
+            pointer-events: none;
+        }
+
+        /* Bookshelf Architecture */
+        .bookcase {
+            background: linear-gradient(180deg, #1b0f0a 0%, #24140d 100%);
+            perspective: 1600px;
+            box-shadow: 
+                inset 0 0 60px rgba(0, 0, 0, 0.9),
+                0 25px 50px -12px rgba(0, 0, 0, 0.85),
+                0 0 0 12px #361e13,
+                0 0 0 15px #1e100a;
+        }
+
+        .shelf-row {
+            position: relative;
+            box-shadow: inset 0 25px 35px -10px rgba(0, 0, 0, 0.85);
+            transform-style: preserve-3d;
+        }
+
+        /* Wooden Plank Ledge */
+        .shelf-plank {
+            height: 22px;
+            background: linear-gradient(180deg, #633a26 0%, #442617 45%, #26140b 100%);
+            box-shadow: 
+                0 12px 20px rgba(0, 0, 0, 0.75),
+                inset 0 1px 1px rgba(255, 255, 255, 0.15);
+            position: relative;
+            z-index: 20;
+        }
+
+        /* 3D Book Spine Styling */
+        .book-spine {
+            transform-style: preserve-3d;
+            transform-origin: bottom center;
+            transition: 
+                transform 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+                box-shadow 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+                filter 0.3s ease;
+            cursor: pointer;
+            position: relative;
+            border-radius: 3px 3px 1px 1px;
+            box-shadow: 
+                -3px 0 6px rgba(0, 0, 0, 0.6),
+                inset 2px 0 3px rgba(255, 255, 255, 0.18),
+                inset -3px 0 5px rgba(0, 0, 0, 0.45);
+        }
+
+        /* Leather / Cloth Ribbed Spine Ridges */
+        .book-spine::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(
+                90deg,
+                rgba(255,255,255,0.12) 0%,
+                rgba(255,255,255,0) 20%,
+                rgba(0,0,0,0.15) 80%,
+                rgba(0,0,0,0.45) 100%
+            );
+            border-radius: inherit;
+            pointer-events: none;
+        }
+
+        /* Hover Animation: Pull Book Out & Tilt Slightly */
+        .book-spine:hover {
+            transform: translateY(-16px) translateZ(38px) rotateX(6deg) scale(1.03);
+            box-shadow: 
+                0 20px 28px rgba(0, 0, 0, 0.8),
+                inset 2px 0 4px rgba(255, 255, 255, 0.3);
+            z-index: 30;
+            filter: brightness(1.12);
+        }
+
+        /* Active Pull-out state when clicked */
+        .book-spine.is-selected {
+            transform: translateY(-35px) translateZ(90px) rotateX(12deg) scale(1.08);
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        /* Vertical Spine Text */
+        .spine-text {
+            writing-mode: vertical-rl;
+            text-orientation: mixed;
+        }
+
+        /* Gold Foil Embossing Effect */
+        .gold-foil {
+            background: linear-gradient(135deg, #f6e27a 0%, #cb9b51 45%, #f6f2c0 70%, #aa771c 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-shadow: 0px 1px 1px rgba(0,0,0,0.4);
+        }
+
+        /* Open Book Modal & 3D Page Flip */
+        .book-modal-backdrop {
+            position: fixed;
+            inset: 0;
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
+            transition: opacity 0.35s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.35s;
+        }
+
+        .book-modal-backdrop.is-open {
+            opacity: 1;
+            visibility: visible;
+            pointer-events: auto;
+        }
+
+        .open-book-container {
+            transform-style: preserve-3d;
+            transform: scale(0.94) translateY(10px);
+            opacity: 0;
+            transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.35s ease;
+        }
+
+        .book-modal-backdrop.is-open .open-book-container {
+            transform: scale(1) translateY(0);
+            opacity: 1;
+        }
+
+        /* Horizontal Shelf Scroller Styling */
+        .shelf-scroller {
+            scroll-behavior: smooth;
+            scrollbar-width: thin;
+            scrollbar-color: #6b402b rgba(20, 12, 8, 0.6);
+        }
+
+        .shelf-scroller::-webkit-scrollbar {
+            height: 6px;
+        }
+
+        .shelf-scroller::-webkit-scrollbar-track {
+            background: rgba(20, 12, 8, 0.6);
+            border-radius: 9999px;
+        }
+
+        .shelf-scroller::-webkit-scrollbar-thumb {
+            background: #6b402b;
+            border-radius: 9999px;
+        }
+
+        .shelf-scroller::-webkit-scrollbar-thumb:hover {
+            background: #8c553a;
+        }
+
+        .page-sheet {
+            background: linear-gradient(90deg, #e7dfc8 0%, #f8f5ec 8%, #fcfaf2 92%, #dfd6bc 100%);
+            box-shadow: 
+                inset 0 0 30px rgba(139, 115, 85, 0.12),
+                0 15px 35px rgba(0, 0, 0, 0.6);
+        }
+
+        .page-sheet-right {
+            background: linear-gradient(90deg, #dfd6bc 0%, #fcfaf2 8%, #f8f5ec 92%, #e7dfc8 100%);
+            box-shadow: 
+                inset 0 0 30px rgba(139, 115, 85, 0.12),
+                0 15px 35px rgba(0, 0, 0, 0.6);
+        }
+
+        /* Subtle Ruled Lines for Empty Pages */
+        .empty-page-lines {
+            background-image: repeating-linear-gradient(
+                transparent,
+                transparent 31px,
+                rgba(160, 142, 115, 0.22) 32px
+            );
+        }
+
+        /* Page Turn Flip Animation */
+        @keyframes flipNext {
+            0% { transform: rotateY(0deg); opacity: 1; }
+            50% { transform: rotateY(-90deg); opacity: 0.6; }
+            100% { transform: rotateY(0deg); opacity: 1; }
+        }
+
+        @keyframes flipPrev {
+            0% { transform: rotateY(0deg); opacity: 1; }
+            50% { transform: rotateY(90deg); opacity: 0.6; }
+            100% { transform: rotateY(0deg); opacity: 1; }
+        }
+
+        .anim-flip-next {
+            animation: flipNext 0.55s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .anim-flip-prev {
+            animation: flipPrev 0.55s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #160e0a;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #4b2c1d;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #6b402b;
+        }
+    </style>
+</head>
+<body class="min-h-screen text-amber-50 font-sans antialiased selection:bg-amber-700 selection:text-white">
+
+    <!-- Warm Overhead Library Light -->
+    <div class="fixed inset-0 ambient-glow z-0"></div>
+
+    <!-- Top Library Header -->
+    <header class="relative z-10 w-[90vw] max-w-none mx-auto px-2 sm:px-4 pt-8 pb-6 flex flex-col lg:flex-row items-center justify-between gap-4 border-b border-amber-900/30">
+        <div class="text-center lg:text-left">
+            <p class="text-xs uppercase tracking-[0.3em] text-amber-400/70 mb-1">Personal Reading Room</p>
+            <h1 class="font-display text-2xl sm:text-4xl font-bold tracking-wider text-amber-100 drop-shadow">
+                THE GRAND ARCHIVE
+            </h1>
+        </div>
+
+        <!-- Enhanced Search Bar & Shelf Controls -->
+        <div class="flex flex-wrap items-center justify-center gap-3 w-full lg:w-auto">
+            <div class="relative flex-1 sm:flex-initial">
+                <svg class="w-4 h-4 text-amber-400/60 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-4.35-4.35m1.85-5.15a7 7 0 11-14 0 7 7 0 0114 0z"/>
+                </svg>
+                <input 
+                    type="text" 
+                    id="searchInput" 
+                    placeholder="Search title, author, or genre..." 
+                    class="bg-stone-900/90 border border-amber-700/50 rounded-full pl-10 pr-9 py-2.5 text-sm text-amber-100 placeholder-amber-200/40 focus:outline-none focus:border-amber-400 focus:ring-2 focus:ring-amber-500/20 transition w-full sm:w-72 shadow-inner"
+                >
+                <button 
+                    type="button" 
+                    id="clearSearchBtn" 
+                    aria-label="Clear search"
+                    class="hidden absolute right-3 top-1/2 -translate-y-1/2 text-amber-300/60 hover:text-amber-100 text-xs cursor-pointer"
+                >
+                    ✕
+                </button>
+            </div>
+            <select 
+                id="categoryFilter" 
+                class="bg-stone-900/90 border border-amber-700/50 rounded-full px-4 py-2.5 text-sm text-amber-100 focus:outline-none focus:border-amber-400 transition cursor-pointer"
+            >
+                <option value="all">All 9 Genre Shelves</option>
+                <option value="Manga">Manga</option>
+                <option value="Manhwa">Manhwa</option>
+                <option value="Novels">Novels</option>
+                <option value="Graphic Novels">Graphic Novels</option>
+                <option value="Comics">Comics</option>
+                <option value="Fantasy & Mythology">Fantasy & Mythology</option>
+                <option value="Sci-Fi & Cyberpunk">Sci-Fi & Cyberpunk</option>
+                <option value="Mystery & Suspense">Mystery & Suspense</option>
+                <option value="Light Novels">Light Novels</option>
+            </select>
+        </div>
+    </header>
+
+    <!-- Instruction Hint -->
+    <div class="relative z-10 w-[90vw] max-w-none mx-auto px-2 sm:px-4 pt-4 pb-2 flex items-center justify-between text-xs sm:text-sm text-amber-200/60">
+        <span>Scroll horizontally across any shelf • Click a book spine to open its pages</span>
+        <span id="bookCount" class="font-serif italic text-amber-300/80">162 Empty Volumes Ready</span>
+    </div>
+
+    <!-- Main Wooden Bookcase (90% Viewport Width) -->
+    <main class="relative z-10 w-[90vw] max-w-none mx-auto py-6 mb-16">
+        <div id="bookcase" class="bookcase rounded-lg overflow-hidden w-full">
+            <!-- Genre Shelves will be dynamically injected here -->
+        </div>
+    </main>
+
+    <!-- Interactive Reading Overlay (Open Book Modal) -->
+    <div id="bookModal" class="book-modal-backdrop fixed inset-0 z-50 flex items-start justify-center bg-black/80 backdrop-blur-sm pt-4 sm:pt-8 px-3 sm:px-6 overflow-y-auto">
+        
+        <!-- Modal Wrapper -->
+        <div id="openBookContainer" class="open-book-container relative w-full max-w-5xl flex flex-col items-center my-auto">
+            
+            <!-- Top Bar Above Open Book -->
+            <div class="w-full flex items-center justify-between mb-3 px-2 text-amber-100">
+                <div class="flex items-center gap-3">
+                    <span id="modalCategoryBadge" class="text-[11px] uppercase tracking-widest px-3 py-1 rounded-full bg-amber-900/60 border border-amber-600/30 text-amber-200">
+                        Category
+                    </span>
+                    <h2 id="modalBookTitle" class="font-display text-lg sm:text-xl font-bold tracking-wide text-amber-50 truncate max-w-[200px] sm:max-w-md">
+                        Book Title
+                    </h2>
+                </div>
+
+                <button 
+                    id="closeBookBtn" 
+                    class="flex items-center gap-2 px-4 py-2 rounded-full bg-stone-800/90 hover:bg-amber-900/80 border border-amber-700/40 text-xs sm:text-sm text-amber-100 transition shadow-lg cursor-pointer"
+                >
+                    <span>Return to Shelf</span>
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                    </svg>
+                </button>
+            </div>
+
+            <!-- Hardcover Book Exterior Binding -->
+            <div id="bookCoverFrame" class="w-full rounded-xl p-2 sm:p-3 shadow-2xl transition-colors duration-300" style="background-color: #4a1c1c;">
+                
+                <!-- Two-Page Spread -->
+                <div id="bookSpread" class="grid grid-cols-1 md:grid-cols-2 min-h-[380px] sm:min-h-[460px] rounded-lg overflow-hidden relative">
+                    
+                    <!-- Center Spine Crease Shadow (Desktop) -->
+                    <div class="hidden md:block absolute inset-y-0 left-1/2 -translate-x-1/2 w-10 bg-gradient-to-r from-transparent via-black/25 to-transparent z-20 pointer-events-none"></div>
+
+                    <!-- Left Page -->
+                    <div id="leftPage" class="page-sheet p-5 sm:p-8 flex flex-col justify-between text-stone-800 relative">
+                        <div>
+                            <div class="flex justify-between items-center border-b border-stone-300/80 pb-2 mb-4">
+                                <span id="leftHeaderTitle" class="font-serif italic text-xs sm:text-sm text-stone-500">Volume Title</span>
+                                <span class="text-xs font-mono text-stone-400">ARCHIVE EDITION</span>
+                            </div>
+
+                            <!-- Empty Page Placeholder Content -->
+                            <div id="leftPageBody" class="empty-page-lines h-72 sm:h-96 flex flex-col items-center justify-center text-center px-2 overflow-hidden">
+                                <p id="leftPagePrompt" class="font-serif italic text-lg sm:text-xl text-stone-400/90 select-none">
+                                    Title Page — Ready for your inscription
+                                </p>
+                            </div>
+                        </div>
+
+                        <div class="flex justify-between items-center pt-3 text-xs font-serif text-stone-500">
+                            <span id="leftPageNum">i</span>
+                            <span id="leftPageStatus" class="italic">Blank Leaf</span>
+                        </div>
+                    </div>
+
+                    <!-- Right Page -->
+                    <div id="rightPage" class="page-sheet-right p-5 sm:p-8 flex flex-col justify-between text-stone-800 border-t md:border-t-0 border-stone-300 relative">
+                        <div>
+                            <div class="flex justify-between items-center border-b border-stone-300/80 pb-2 mb-4">
+                                <span id="rightHeaderAuthor" class="font-serif italic text-xs sm:text-sm text-stone-500">Author</span>
+                                <span id="chapterIndicator" class="text-xs font-mono text-stone-400">CHAPTER I</span>
+                            </div>
+
+                            <!-- Empty Page Placeholder Content -->
+                            <div id="rightPageBody" class="empty-page-lines h-72 sm:h-96 flex flex-col items-center justify-center text-center px-2 overflow-hidden">
+                                <div class="w-12 h-12 rounded-full border border-stone-300 flex items-center justify-center mb-3 text-stone-400">
+                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/>
+                                    </svg>
+                                </div>
+                                <p id="rightPagePrompt" class="font-serif italic text-lg sm:text-xl text-stone-400/90 select-none">
+                                    This page is intentionally left blank.
+                                </p>
+                                <p class="text-xs text-stone-400 mt-1 select-none">
+                                    Content will be added here later.
+                                </p>
+                            </div>
+                        </div>
+
+                        <div class="flex justify-between items-center pt-3 text-xs font-serif text-stone-500">
+                            <span id="rightPageStatus" class="italic">Unwritten</span>
+                            <span id="rightPageNum">1</span>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+
+            <!-- Page Navigation Controls -->
+            <div class="flex items-center justify-center gap-6 mt-4">
+                <button 
+                    id="prevPageBtn" 
+                    class="px-4 py-2 rounded-full bg-stone-900/90 hover:bg-stone-800 disabled:opacity-30 disabled:pointer-events-none border border-amber-800/40 text-amber-100 text-xs sm:text-sm flex items-center gap-2 transition cursor-pointer"
+                >
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
+                    </svg>
+                    <span>Previous Spread</span>
+                </button>
+
+                <span id="spreadCounter" class="font-serif text-sm text-amber-200/80">
+                    Spread 1 of 4
+                </span>
+
+                <button 
+                    id="nextPageBtn" 
+                    class="px-4 py-2 rounded-full bg-stone-900/90 hover:bg-stone-800 disabled:opacity-30 disabled:pointer-events-none border border-amber-800/40 text-amber-100 text-xs sm:text-sm flex items-center gap-2 transition cursor-pointer"
+                >
+                    <span>Next Spread</span>
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
+                    </svg>
+                </button>
+            </div>
+
+        </div>
+    </div>
+
+    <script>
+        /**
+         * Library Catalog Data organized across 9 Genre Shelves:
+         * 1. Manga
+         * 2. Manhwa
+         * 3. Novels
+         * 4. Graphic Novels
+         * 5. Comics
+         */
+        const onePieceVol1Pages = Array.from({ length: 45 }, (_, i) => {
+            const pageStr = String(i + 9).padStart(2, '0');
+            return `https://cdn.manga-1piece.com/one-piece/chapter_001/${pageStr}.jpg`;
+        });
+
+        const genreShelves = [
+            {
+                genre: "Manga",
+                subtitle: "Japanese Tankōbon & Serialized Volumes",
+                books: [
+                    { title: "One Piece Vol. 1: Romance Dawn", author: "Eiichiro Oda", color: "#b91c1c", accent: "#fef08a", height: 208, width: 42, bands: true, pages: onePieceVol1Pages },
+                    { title: "One Piece Vol. 2: Buggy the Clown", author: "Eiichiro Oda", color: "#1d4ed8", accent: "#fde047", height: 208, width: 42, bands: true, comingSoon: true },
+                    { title: "One Piece Vol. 3: Don't Get Fooled Again", author: "Eiichiro Oda", color: "#047857", accent: "#fef9c3", height: 208, width: 42, bands: true, comingSoon: true },
+                    { title: "Blade of the Ronin Vol. 1", author: "K. Takahashi", color: "#1e293b", accent: "#f8fafc", height: 202, width: 38, bands: false },
+                    { title: "Shadow Shrine Vol. 2", author: "M. Sato", color: "#7f1d1d", accent: "#fde68a", height: 205, width: 40, bands: true },
+                    { title: "Tokyo Drift Spirits", author: "H. Aoyama", color: "#0f172a", accent: "#38bdf8", height: 200, width: 36, bands: false },
+                    { title: "Crimson Lantern Vol. 4", author: "Y. Mori", color: "#881337", accent: "#fecdd3", height: 206, width: 42, bands: true },
+                    { title: "Starlight Dojo", author: "R. Fujimoto", color: "#1e3a8a", accent: "#fef08a", height: 202, width: 38, bands: false },
+                    { title: "Windwalker Chronicles", author: "S. Inoue", color: "#14532d", accent: "#dcfce7", height: 204, width: 40, bands: true },
+                    { title: "Iron Alchemist Vol. 7", author: "A. Arakawa", color: "#78350f", accent: "#fde047", height: 208, width: 42, bands: true },
+                    { title: "Moonlit Shinobi", author: "T. Kishimoto", color: "#312e81", accent: "#e0e7ff", height: 200, width: 38, bands: false },
+                    { title: "Echoes of Edo", author: "N. Watsuki", color: "#4c0519", accent: "#fda4af", height: 205, width: 40, bands: true },
+                    { title: "Skyward Mecha Vol. 3", author: "G. Nagai", color: "#164e63", accent: "#a5f3fc", height: 203, width: 39, bands: false },
+                    { title: "Sakura Tempest", author: "C. Clamp", color: "#701a75", accent: "#f5d0fe", height: 206, width: 41, bands: true },
+                    { title: "Zero Gravity Kid", author: "O. Tezuka", color: "#365314", accent: "#ecfccb", height: 201, width: 37, bands: false },
+                    { title: "Ashen Katana Vol. 9", author: "K. Miura", color: "#18181b", accent: "#e4e4e7", height: 208, width: 43, bands: true },
+                    { title: "Phantom Guild", author: "H. Mashima", color: "#9a3412", accent: "#ffedd5", height: 204, width: 39, bands: false },
+                    { title: "Celestial Titan Vol. 5", author: "H. Isayama", color: "#3f3f46", accent: "#fef3c7", height: 206, width: 41, bands: true },
+                    { title: "Soul Resonance", author: "T. Kubo", color: "#09090b", accent: "#f43f5e", height: 203, width: 38, bands: false },
+                    { title: "Horizon Pirates Vol. 12", author: "E. Oda", color: "#1d4ed8", accent: "#fde047", height: 207, width: 42, bands: true },
+                    { title: "Silent Horizon", author: "J. Ito", color: "#27272a", accent: "#d4d4d8", height: 202, width: 38, bands: false }
+                ]
+            },
+            {
+                genre: "Manhwa",
+                subtitle: "Korean Webtoon Print Editions & Tower Epics",
+                books: [
+                    { title: "Monarch of Shadows Vol. 1", author: "Chugong", color: "#111827", accent: "#818cf8", height: 218, width: 44, bands: true },
+                    { title: "Tower of Ascension", author: "S.I.U.", color: "#4c1d95", accent: "#ddd6fe", height: 222, width: 46, bands: false },
+                    { title: "Crimson Sovereign", author: "J.H. Park", color: "#7f1d1d", accent: "#fca5a5", height: 216, width: 42, bands: true },
+                    { title: "Return of the Frost Blade", author: "D.Y. Kim", color: "#0c4a6e", accent: "#bae6fd", height: 220, width: 45, bands: false },
+                    { title: "Empress of the Dawn", author: "S.Y. Lee", color: "#831843", accent: "#fbcfe8", height: 215, width: 41, bands: true },
+                    { title: "S-Rank Hunter Guild", author: "H.J. Choi", color: "#1e293b", accent: "#38bdf8", height: 224, width: 46, bands: true },
+                    { title: "Seoul Necromancer", author: "M.K. Kang", color: "#1f2937", accent: "#a7f3d0", height: 218, width: 43, bands: false },
+                    { title: "Villainess Reborn", author: "E.J. Yoon", color: "#581c87", accent: "#f3e8ff", height: 216, width: 42, bands: true },
+                    { title: "Murim Heavenly Sect", author: "W.S. Jung", color: "#713f12", accent: "#fef08a", height: 222, width: 45, bands: true },
+                    { title: "Chronicles of the Regressor", author: "S.N. Shin", color: "#172554", accent: "#93c5fd", height: 219, width: 44, bands: false },
+                    { title: "Dungeons & Coffee", author: "Y.R. Han", color: "#451a03", accent: "#fde68a", height: 214, width: 40, bands: true },
+                    { title: "Aether Knight Vol. 4", author: "B.H. Lim", color: "#064e3b", accent: "#6ee7b7", height: 220, width: 43, bands: false },
+                    { title: "Silver Duke's Vow", author: "H.W. Seo", color: "#334155", accent: "#f1f5f9", height: 217, width: 42, bands: true },
+                    { title: "Overgeared Forge", author: "S.M. Park", color: "#7c2d12", accent: "#fed7aa", height: 223, width: 46, bands: true },
+                    { title: "Starlight Academy", author: "J.W. Cho", color: "#3b0764", accent: "#e9d5ff", height: 216, width: 41, bands: false },
+                    { title: "Abyssal Gatekeeper", author: "K.T. Ryu", color: "#09090b", accent: "#c084fc", height: 221, width: 45, bands: true },
+                    { title: "Golden Crown Dynasty", author: "M.J. Song", color: "#854d0e", accent: "#fef9c3", height: 218, width: 43, bands: false },
+                    { title: "Wind Breaker Sprint", author: "Y.S. Jo", color: "#1e3a8a", accent: "#bfdbfe", height: 215, width: 41, bands: true }
+                ]
+            },
+            {
+                genre: "Novels",
+                subtitle: "Classic & Contemporary Literary Fiction",
+                books: [
+                    { title: "The Glass Conservatory", author: "Vivian Vance", color: "#581c1c", accent: "#d4af37", height: 224, width: 48, bands: true },
+                    { title: "Whispers in the Rain", author: "Arthur Pendelton", color: "#1e3a2f", accent: "#e5c158", height: 228, width: 52, bands: false },
+                    { title: "Chronicles of Dusk", author: "Mireille Laurent", color: "#2b2d42", accent: "#cbd5e1", height: 216, width: 44, bands: true },
+                    { title: "The Lantern Keeper", author: "Thomas Reed", color: "#6b3e26", accent: "#f3d078", height: 222, width: 48, bands: true },
+                    { title: "Paper Ships", author: "Oliver Finch", color: "#3d2645", accent: "#e2b857", height: 218, width: 45, bands: false },
+                    { title: "The Velvet Curtain", author: "Genevieve Cross", color: "#4a2511", accent: "#d4af37", height: 226, width: 50, bands: true },
+                    { title: "Letters to Nobody", author: "Clara Oswald", color: "#1f2937", accent: "#f59e0b", height: 214, width: 42, bands: false },
+                    { title: "Autumn Sonnets", author: "Percy Alcott", color: "#7c2d12", accent: "#fde68a", height: 220, width: 46, bands: true },
+                    { title: "The Silent Orchard", author: "Eleanor Sterling", color: "#14532d", accent: "#fef08a", height: 225, width: 49, bands: true },
+                    { title: "Harbor of Echoes", author: "Julian Mercer", color: "#1e3a8a", accent: "#e0e7ff", height: 219, width: 45, bands: false },
+                    { title: "A Portrait in Amber", author: "Nadia Rostova", color: "#78350f", accent: "#fde68a", height: 223, width: 47, bands: true },
+                    { title: "The Winter Watchmaker", author: "H. Takahashi", color: "#312e81", accent: "#cbd5e1", height: 217, width: 44, bands: false },
+                    { title: "Beneath Copper Skies", author: "Marcus Thorne", color: "#7f1d1d", accent: "#fcd34d", height: 227, width: 51, bands: true },
+                    { title: "The Forgotten Ballroom", author: "Beatrice Webb", color: "#4c0519", accent: "#fbcfe8", height: 221, width: 46, bands: false },
+                    { title: "Solitude of Pines", author: "S. K. Lindqvist", color: "#064e3b", accent: "#d1fae5", height: 224, width: 48, bands: true },
+                    { title: "The Marble Staircase", author: "Aurelius Vance", color: "#3f3f46", accent: "#f4f4f5", height: 218, width: 45, bands: true }
+                ]
+            },
+            {
+                genre: "Graphic Novels",
+                subtitle: "Deluxe Hardcover Illustrated Storytelling",
+                books: [
+                    { title: "Sand & Stained Glass", author: "N. Gaiman", color: "#18181b", accent: "#fbbf24", height: 234, width: 54, bands: true },
+                    { title: "City of Clockwork", author: "B. K. Vaughan", color: "#1e3a8a", accent: "#93c5fd", height: 232, width: 52, bands: false },
+                    { title: "The Autumnal Wood", author: "J. Lemire", color: "#7c2d12", accent: "#fdba74", height: 230, width: 50, bands: true },
+                    { title: "Monolith", author: "M. Mignola", color: "#450a0a", accent: "#fca5a5", height: 235, width: 56, bands: true },
+                    { title: "Neon Alchemist", author: "F. Staples", color: "#4c1d95", accent: "#e9d5ff", height: 231, width: 50, bands: false },
+                    { title: "The Last Lighthouse", author: "C. Ware", color: "#0f766e", accent: "#ccfbf1", height: 233, width: 52, bands: true },
+                    { title: "Valkyrie's Elegy", author: "G. Wilson", color: "#312e81", accent: "#fde047", height: 229, width: 48, bands: false },
+                    { title: "Iron & Ivy", author: "S. Pichelli", color: "#14532d", accent: "#bbf7d0", height: 234, width: 53, bands: true },
+                    { title: "Nocturne Boulevard", author: "E. Brubaker", color: "#1e293b", accent: "#f8fafc", height: 232, width: 51, bands: true },
+                    { title: "Solstice", author: "K. Gillen", color: "#831843", accent: "#fbcfe8", height: 230, width: 49, bands: false },
+                    { title: "Cartographers of Mars", author: "J. Hickman", color: "#9a3412", accent: "#ffedd5", height: 235, width: 55, bands: true },
+                    { title: "The Paper Citadel", author: "D. Clowes", color: "#3f6212", accent: "#ecfccb", height: 229, width: 48, bands: false },
+                    { title: "Astral Nomad", author: "M. Allred", color: "#1d4ed8", accent: "#fef08a", height: 233, width: 52, bands: true },
+                    { title: "Obsidian Mirror", author: "G. Rucka", color: "#27272a", accent: "#e4e4e7", height: 231, width: 50, bands: true },
+                    { title: "Ghosts of Venice", author: "H. Pratt", color: "#78350f", accent: "#fde68a", height: 234, width: 53, bands: false }
+                ]
+            },
+            {
+                genre: "Comics",
+                subtitle: "Superhero Omnibuses & Classic Issue Collections",
+                books: [
+                    { title: "Sentinel of Metro City #1", author: "S. Lee & J. Kirby", color: "#b91c1c", accent: "#fef08a", height: 226, width: 48, bands: true },
+                    { title: "The Caped Phantom", author: "B. Finger", color: "#1e293b", accent: "#facc15", height: 228, width: 50, bands: true },
+                    { title: "Star-Spangled Vanguard", author: "J. Simon", color: "#1d4ed8", accent: "#ffffff", height: 224, width: 46, bands: false },
+                    { title: "Crimson Speedster", author: "G. Fox", color: "#991b1b", accent: "#fde047", height: 225, width: 47, bands: true },
+                    { title: "Emerald Lantern Corps", author: "J. Broome", color: "#15803d", accent: "#dcfce7", height: 227, width: 49, bands: false },
+                    { title: "Web-Slinger Chronicles", author: "S. Ditko", color: "#dc2626", accent: "#93c5fd", height: 223, width: 45, bands: true },
+                    { title: "Cosmic Avengers Omnibus", author: "G. Perez", color: "#312e81", accent: "#fde047", height: 230, width: 54, bands: true },
+                    { title: "Mutant Academy: Year One", author: "C. Claremont", color: "#a16207", accent: "#fef9c3", height: 226, width: 48, bands: false },
+                    { title: "Shield of Valor", author: "W. Marston", color: "#7f1d1d", accent: "#fcd34d", height: 225, width: 47, bands: true },
+                    { title: "Galactic Guardians", author: "D. Abnett", color: "#4c1d95", accent: "#ddd6fe", height: 228, width: 50, bands: true },
+                    { title: "Thunder God of Asgard", author: "W. Simonson", color: "#0369a1", accent: "#fef08a", height: 227, width: 49, bands: false },
+                    { title: "Nightwing: Bludhaven", author: "C. Dixon", color: "#172554", accent: "#38bdf8", height: 224, width: 46, bands: true },
+                    { title: "Teen Titans Archive", author: "M. Wolfman", color: "#be123c", accent: "#ffe4e6", height: 226, width: 48, bands: false },
+                    { title: "Silver Surfer: Requiem", author: "J. M. Straczynski", color: "#475569", accent: "#f8fafc", height: 225, width: 46, bands: true },
+                    { title: "Justice Syndicate", author: "G. Morrison", color: "#1e3a8a", accent: "#fde047", height: 229, width: 52, bands: true },
+                    { title: "Invincible Era Vol. 1", author: "R. Kirkman", color: "#ca8a04", accent: "#fefce8", height: 226, width: 48, bands: false }
+                ]
+            },
+            {
+                genre: "Fantasy & Mythology",
+                subtitle: "PG-13 Epic Realms, Arcane Lore & Ancient Legends",
+                books: [
+                    { title: "The Obsidian Crown", author: "B. Sanderson", color: "#3b0764", accent: "#fde047", height: 232, width: 54, bands: true },
+                    { title: "Song of the Dragonborn", author: "R. Jordan", color: "#7f1d1d", accent: "#fcd34d", height: 230, width: 52, bands: true },
+                    { title: "Mythos of Olympus", author: "S. Fry", color: "#1e3a8a", accent: "#fef08a", height: 224, width: 48, bands: false },
+                    { title: "Norse Sagas & Eddas", author: "N. Gaiman", color: "#1e293b", accent: "#cbd5e1", height: 222, width: 46, bands: true },
+                    { title: "The Whispering Grimoire", author: "U. K. Le Guin", color: "#064e3b", accent: "#a7f3d0", height: 226, width: 49, bands: false },
+                    { title: "Court of Starlight", author: "V. E. Schwab", color: "#312e81", accent: "#e0e7ff", height: 228, width: 50, bands: true },
+                    { title: "Blade of Camelot", author: "T. H. White", color: "#78350f", accent: "#fde68a", height: 225, width: 48, bands: true },
+                    { title: "The Phoenix Citadel", author: "R. F. Kuang", color: "#991b1b", accent: "#fed7aa", height: 231, width: 52, bands: false },
+                    { title: "Elvenwood Chronicles", author: "J. R. R. Tolkien", color: "#14532d", accent: "#fef08a", height: 234, width: 55, bands: true },
+                    { title: "Tides of Atlantis", author: "M. Miller", color: "#0e7490", accent: "#cffafe", height: 223, width: 46, bands: false },
+                    { title: "The Runesmith's Oath", author: "P. Rothfuss", color: "#451a03", accent: "#fbbf24", height: 229, width: 51, bands: true },
+                    { title: "Shadowfell Rangers", author: "R. A. Salvatore", color: "#18181b", accent: "#a78bfa", height: 226, width: 48, bands: true },
+                    { title: "Fables of the Kitsune", author: "K. Arden", color: "#881337", accent: "#ffe4e6", height: 221, width: 45, bands: false },
+                    { title: "The Starforge Prophecy", author: "G. Kay", color: "#172554", accent: "#fde047", height: 228, width: 50, bands: true },
+                    { title: "Citadel of Storms", author: "J. Gwynne", color: "#334155", accent: "#f1f5f9", height: 230, width: 52, bands: false }
+                ]
+            },
+            {
+                genre: "Sci-Fi & Cyberpunk",
+                subtitle: "PG-13 Galactic Frontiers, AI & Dystopian Futures",
+                books: [
+                    { title: "Dunes of Arrakis", author: "F. Herbert", color: "#9a3412", accent: "#fef08a", height: 232, width: 54, bands: true },
+                    { title: "Neuromancer's Ghost", author: "W. Gibson", color: "#0f172a", accent: "#22d3ee", height: 222, width: 46, bands: false },
+                    { title: "Foundation of Stars", author: "I. Asimov", color: "#1e3a8a", accent: "#e0e7ff", height: 228, width: 50, bands: true },
+                    { title: "Neon Rain 2099", author: "P. K. Dick", color: "#4c1d95", accent: "#f472b6", height: 220, width: 45, bands: false },
+                    { title: "Solaris Odyssey", author: "A. C. Clarke", color: "#164e63", accent: "#a5f3fc", height: 226, width: 48, bands: true },
+                    { title: "Hyperion Cantos", author: "D. Simmons", color: "#7f1d1d", accent: "#fcd34d", height: 230, width: 52, bands: true },
+                    { title: "The Martian Botanist", author: "A. Weir", color: "#7c2d12", accent: "#ffedd5", height: 224, width: 47, bands: false },
+                    { title: "Cybernetic Horizon", author: "N. Stephenson", color: "#18181b", accent: "#4ade80", height: 229, width: 51, bands: true },
+                    { title: "Echoes of Andromeda", author: "B. Chambers", color: "#312e81", accent: "#fde047", height: 221, width: 45, bands: false },
+                    { title: "Quantum Paradox", author: "L. Cixin", color: "#1e293b", accent: "#38bdf8", height: 231, width: 53, bands: true },
+                    { title: "Starship Valkyrie", author: "J. Scalzi", color: "#374151", accent: "#f3f4f6", height: 223, width: 46, bands: false },
+                    { title: "Synthetic Dreams", author: "M. Shelley", color: "#064e3b", accent: "#6ee7b7", height: 225, width: 48, bands: true },
+                    { title: "Orbital Station Zero", author: "J. S. A. Corey", color: "#172554", accent: "#93c5fd", height: 228, width: 50, bands: true },
+                    { title: "Chrono-Shift", author: "H. G. Wells", color: "#713f12", accent: "#fef08a", height: 219, width: 44, bands: false },
+                    { title: "Aetherpunk Rebels", author: "S. Westerfeld", color: "#581c87", accent: "#f3e8ff", height: 224, width: 47, bands: true }
+                ]
+            },
+            {
+                genre: "Mystery & Suspense",
+                subtitle: "PG-13 Detective Cases, Whodunits & Thrillers",
+                books: [
+                    { title: "The Baker Street Dossier", author: "A. C. Doyle", color: "#27272a", accent: "#fde047", height: 226, width: 48, bands: true },
+                    { title: "Midnight on the Orient", author: "A. Christie", color: "#7f1d1d", accent: "#fef3c7", height: 222, width: 46, bands: true },
+                    { title: "The Clocktower Cipher", author: "A. Horowitz", color: "#1e3a8a", accent: "#cbd5e1", height: 224, width: 47, bands: false },
+                    { title: "Shadows of Foggy Pier", author: "G. K. Chesterton", color: "#1f2937", accent: "#f59e0b", height: 220, width: 45, bands: true },
+                    { title: "The Locked Study", author: "J. D. Carr", color: "#451a03", accent: "#fde68a", height: 223, width: 46, bands: false },
+                    { title: "Whispers at Ravencroft", author: "D. du Maurier", color: "#3b0764", accent: "#e9d5ff", height: 227, width: 49, bands: true },
+                    { title: "The Crimson Alibi", author: "R. Chandler", color: "#881337", accent: "#fecdd3", height: 221, width: 45, bands: false },
+                    { title: "enigma of Blackwood Hall", author: "M. Leblanc", color: "#14532d", accent: "#dcfce7", height: 225, width: 48, bands: true },
+                    { title: "The Phantom Thief", author: "E. A. Poe", color: "#09090b", accent: "#e4e4e7", height: 219, width: 44, bands: true },
+                    { title: " clues in the Snow", author: "N. Marsh", color: "#0c4a6e", accent: "#e0f2fe", height: 224, width: 47, bands: false },
+                    { title: "The Venetian Masquerade", author: "D. L. Sayers", color: "#78350f", accent: "#fef08a", height: 226, width: 48, bands: true },
+                    { title: "Silent Witness", author: "L. Penny", color: "#334155", accent: "#f8fafc", height: 222, width: 46, bands: false },
+                    { title: "The Glass Key", author: "D. Hammett", color: "#4c0519", accent: "#fda4af", height: 220, width: 45, bands: true },
+                    { title: "Secret of the Abbey", author: "U. Eco", color: "#3f3f46", accent: "#fde68a", height: 228, width: 50, bands: true },
+                    { title: "Vanishing at Noon", author: "J. Tey", color: "#1e293b", accent: "#93c5fd", height: 223, width: 46, bands: false }
+                ]
+            },
+            {
+                genre: "Light Novels",
+                subtitle: "PG-13 Illustrated Youth Adventures & Isekai Tales",
+                books: [
+                    { title: "Sword Art Chronicles Vol. 1", author: "R. Kawahara", color: "#1e3a8a", accent: "#93c5fd", height: 204, width: 40, bands: false },
+                    { title: "Spice & Silver Wolf", author: "I. Hasekura", color: "#78350f", accent: "#fef08a", height: 206, width: 42, bands: true },
+                    { title: "Re:Starting in Another World", author: "T. Nagatsuki", color: "#312e81", accent: "#e0e7ff", height: 205, width: 41, bands: false },
+                    { title: "Log Horizon: Guilds", author: "M. Touno", color: "#064e3b", accent: "#6ee7b7", height: 208, width: 43, bands: true },
+                    { title: "The Melancholy Club", author: "N. Tanigawa", color: "#881337", accent: "#ffe4e6", height: 202, width: 39, bands: false },
+                    { title: "Slime Kingdom Diaries", author: "Fuse", color: "#0284c7", accent: "#f0f9ff", height: 207, width: 42, bands: true },
+                    { title: "Classroom of Prodigies", author: "S. Kinugasa", color: "#7f1d1d", accent: "#fecaca", height: 204, width: 40, bands: false },
+                    { title: "Ascendance of a Bookworm", author: "M. Kazuki", color: "#1d4ed8", accent: "#fef08a", height: 208, width: 43, bands: true },
+                    { title: "Violet's Auto-Memoirs", author: "K. Akatsuki", color: "#4c1d95", accent: "#ddd6fe", height: 206, width: 41, bands: true },
+                    { title: "Overlord of Nazarick", author: "K. Maruyama", color: "#18181b", accent: "#facc15", height: 209, width: 44, bands: true },
+                    { title: "86: Spearhead Squadron", author: "A. Asato", color: "#334155", accent: "#f8fafc", height: 205, width: 41, bands: false },
+                    { title: "Grimgar of Ash", author: "A. Jyumonji", color: "#7c2d12", accent: "#fed7aa", height: 204, width: 40, bands: true },
+                    { title: "No Game No Victory", author: "Y. Kamiya", color: "#831843", accent: "#fbcfe8", height: 203, width: 39, bands: false },
+                    { title: "Apothecary's Notebook", author: "N. Hyuga", color: "#14532d", accent: "#bbf7d0", height: 207, width: 42, bands: true },
+                    { title: "Toradora! Spring Days", author: "Y. Takemiya", color: "#9a3412", accent: "#ffedd5", height: 202, width: 39, bands: false },
+                    { title: "Index of Forbidden Lore", author: "K. Kamachi", color: "#1e293b", accent: "#38bdf8", height: 206, width: 42, bands: true },
+                    { title: "Baccano! 1931 Express", author: "R. Narita", color: "#713f12", accent: "#fef08a", height: 205, width: 41, bands: false }
+                ]
+            }
+        ];
+
+        // State Variables
+        let activeBook = null;
+        let activeSpineEl = null;
+        let currentSpread = 1;
+        let totalSpreads = 4; // Dynamically adjusts if a book has populated pages
+
+        // DOM References
+        const bookcaseEl = document.getElementById('bookcase');
+        const searchInput = document.getElementById('searchInput');
+        const clearSearchBtn = document.getElementById('clearSearchBtn');
+        const categoryFilter = document.getElementById('categoryFilter');
+        const bookCountEl = document.getElementById('bookCount');
+
+        // Modal References
+        const bookModal = document.getElementById('bookModal');
+        const openBookContainer = document.getElementById('openBookContainer');
+        const bookCoverFrame = document.getElementById('bookCoverFrame');
+        const bookSpread = document.getElementById('bookSpread');
+        const closeBookBtn = document.getElementById('closeBookBtn');
+        const prevPageBtn = document.getElementById('prevPageBtn');
+        const nextPageBtn = document.getElementById('nextPageBtn');
+        const spreadCounter = document.getElementById('spreadCounter');
+
+        /**
+         * Renders full-width genre shelves across the 90vw bookcase with horizontal scrollers
+         */
+        function renderShelves() {
+            const query = searchInput.value.toLowerCase().trim();
+            const selectedGenre = categoryFilter.value;
+
+            clearSearchBtn.classList.toggle('hidden', query.length === 0);
+
+            bookcaseEl.innerHTML = '';
+            let totalVisibleBooks = 0;
+
+            const matchingShelves = genreShelves.filter(shelf => 
+                selectedGenre === 'all' || shelf.genre === selectedGenre
+            );
+
+            matchingShelves.forEach(shelf => {
+                const filteredBooks = shelf.books.filter(book =>
+                    book.title.toLowerCase().includes(query) ||
+                    book.author.toLowerCase().includes(query) ||
+                    shelf.genre.toLowerCase().includes(query)
+                );
+
+                if (filteredBooks.length === 0) return;
+                totalVisibleBooks += filteredBooks.length;
+
+                const shelfWrapper = document.createElement('section');
+                shelfWrapper.className = 'shelf-row pt-6 sm:pt-8 group/shelf';
+
+                // Brass / Wooden Genre Plaque Header + Shelf Scroll Controls
+                const genreHeader = document.createElement('div');
+                genreHeader.className = 'px-4 sm:px-8 mb-3 flex flex-wrap items-center justify-between gap-2';
+                genreHeader.innerHTML = `
+                    <div class="inline-flex items-center gap-3 px-4 py-1.5 rounded bg-gradient-to-r from-amber-950/90 via-stone-900/90 to-amber-950/90 border border-amber-600/40 shadow-md">
+                        <span class="w-2 h-2 rotate-45 bg-amber-400/80"></span>
+                        <h2 class="font-display text-sm sm:text-base font-bold tracking-[0.18em] uppercase text-amber-200">
+                            ${shelf.genre}
+                        </h2>
+                        <span class="text-xs font-serif italic text-amber-300/60 hidden md:inline">
+                            — ${shelf.subtitle}
+                        </span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <span class="text-xs font-serif italic text-amber-200/50 mr-1">${filteredBooks.length} Volumes</span>
+                        <button type="button" aria-label="Scroll ${shelf.genre} left" class="shelf-scroll-left w-7 h-7 rounded-full bg-stone-900/90 hover:bg-amber-900/80 border border-amber-700/40 text-amber-200 flex items-center justify-center text-xs transition cursor-pointer">
+                            ‹
+                        </button>
+                        <button type="button" aria-label="Scroll ${shelf.genre} right" class="shelf-scroll-right w-7 h-7 rounded-full bg-stone-900/90 hover:bg-amber-900/80 border border-amber-700/40 text-amber-200 flex items-center justify-center text-xs transition cursor-pointer">
+                            ›
+                        </button>
+                    </div>
+                `;
+
+                // Horizontal Scrollable Books Row (fills 100% width and scrolls smoothly when more books are added)
+                const booksRow = document.createElement('div');
+                booksRow.className = 'shelf-scroller px-4 sm:px-6 pt-6 pb-1 flex items-end gap-1.5 min-h-[252px] overflow-x-auto';
+
+                filteredBooks.forEach((bookData, index) => {
+                    const bookObj = { ...bookData, category: shelf.genre };
+                    const spine = createBookSpineElement(bookObj, index);
+                    // Stretch spines to fill the 90vw shelf cleanly while preserving minimum readable width for scrolling
+                    spine.style.flex = '1 0 auto';
+                    spine.style.minWidth = `${Math.max(44, bookData.width)}px`;
+                    booksRow.appendChild(spine);
+                });
+
+                // Wire up shelf scroll buttons
+                const leftBtn = genreHeader.querySelector('.shelf-scroll-left');
+                const rightBtn = genreHeader.querySelector('.shelf-scroll-right');
+                leftBtn.addEventListener('click', () => {
+                    booksRow.scrollBy({ left: -360, behavior: 'smooth' });
+                });
+                rightBtn.addEventListener('click', () => {
+                    booksRow.scrollBy({ left: 360, behavior: 'smooth' });
+                });
+
+                // Wooden Shelf Plank
+                const plank = document.createElement('div');
+                plank.className = 'shelf-plank w-full';
+
+                shelfWrapper.appendChild(genreHeader);
+                shelfWrapper.appendChild(booksRow);
+                shelfWrapper.appendChild(plank);
+                bookcaseEl.appendChild(shelfWrapper);
+            });
+
+            bookCountEl.textContent = `${totalVisibleBooks} Empty Volume${totalVisibleBooks === 1 ? '' : 's'} Ready`;
+
+            if (totalVisibleBooks === 0) {
+                bookcaseEl.innerHTML = `
+                    <div class="p-16 text-center">
+                        <p class="font-serif italic text-2xl text-amber-200/60">No volumes found on these shelves.</p>
+                        <p class="text-xs text-amber-200/40 mt-2">Try adjusting your search or genre filter.</p>
+                    </div>
+                `;
+            }
+        }
+
+        /**
+         * Creates an individual 3D-styled Book Spine DOM Element
+         */
+        function createBookSpineElement(book, index) {
+            const spine = document.createElement('button');
+            spine.type = 'button';
+            spine.setAttribute('aria-label', `Open ${book.title} by ${book.author}`);
+            spine.className = 'book-spine flex flex-col items-center justify-between py-3 px-1 select-none focus:outline-none focus:ring-2 focus:ring-amber-400';
+            
+            // Apply unique height, width, and leather/cloth color
+            spine.style.height = `${book.height}px`;
+            spine.style.width = `${book.width}px`;
+            spine.style.backgroundColor = book.color;
+
+            // Optional slight organic tilt for realism on every 7th book
+            if (index === 6) {
+                spine.style.transform = 'rotate(-2deg)';
+            }
+
+            // Top Gold Decorative Banding
+            const topBand = document.createElement('div');
+            topBand.className = 'w-full flex flex-col items-center gap-1 opacity-80';
+            topBand.innerHTML = book.bands 
+                ? `<span class="w-4/5 h-[2px] rounded-full" style="background:${book.accent}"></span>
+                   <span class="w-3/5 h-[1px] rounded-full" style="background:${book.accent}"></span>`
+                : `<span class="w-2 h-2 rotate-45 border" style="border-color:${book.accent}"></span>`;
+
+            // Vertical Title on Spine
+            const titleEl = document.createElement('span');
+            titleEl.className = 'spine-text font-display text-[11px] sm:text-xs font-bold tracking-wider truncate max-h-[135px] px-0.5';
+            titleEl.style.color = book.accent;
+            titleEl.textContent = book.title;
+
+            // Bottom Author Initials / Banding
+            const bottomBand = document.createElement('div');
+            bottomBand.className = 'w-full flex flex-col items-center gap-1 opacity-80';
+            const initials = book.author.trim().split(' ').map(n => n[0]).join('');
+            bottomBand.innerHTML = `
+                <span class="text-[9px] font-serif tracking-widest" style="color:${book.accent}">${initials}</span>
+                ${book.bands ? `<span class="w-4/5 h-[2px] rounded-full" style="background:${book.accent}"></span>` : ''}
+            `;
+
+            spine.appendChild(topBand);
+            spine.appendChild(titleEl);
+            spine.appendChild(bottomBand);
+
+            // Show "Coming Soon" Sticker Badge on any book that doesn't have content yet
+            const hasContent = Array.isArray(book.pages) && book.pages.length > 0;
+            if (!hasContent && book.comingSoon !== false) {
+                const sticker = document.createElement('div');
+                sticker.className = 'absolute top-6 left-1/2 -translate-x-1/2 -rotate-12 z-20 px-1 py-0.5 rounded-[3px] bg-amber-300 text-stone-950 font-sans font-extrabold text-[7px] leading-[1.05] uppercase tracking-tighter text-center shadow-md border border-amber-500/80 pointer-events-none select-none';
+                sticker.innerHTML = 'Coming<br>Soon';
+                spine.appendChild(sticker);
+            }
+
+            // Click Event: Smoothly pull book out and open reading view
+            spine.addEventListener('click', () => handleSelectBook(book, spine));
+
+            return spine;
+        }
+
+        /**
+         * Handles pulling a book off the shelf and opening the 3D book modal
+         */
+        function handleSelectBook(book, spineElement) {
+            activeBook = book;
+            activeSpineEl = spineElement;
+            currentSpread = 1;
+            totalSpreads = (book.pages && book.pages.length > 0)
+                ? Math.ceil(book.pages.length / 2)
+                : 4;
+
+            // 1. Trigger pull-out animation on the shelf spine
+            spineElement.classList.add('is-selected');
+
+            // 2. Populate Modal Metadata
+            document.getElementById('modalCategoryBadge').textContent = book.category;
+            document.getElementById('modalBookTitle').textContent = book.title;
+            document.getElementById('leftHeaderTitle').textContent = book.title;
+            document.getElementById('rightHeaderAuthor').textContent = `By ${book.author}`;
+            bookCoverFrame.style.backgroundColor = book.color;
+
+            updatePageSpreadUI();
+
+            // 3. Reveal Modal smoothly after spine begins pulling out
+            setTimeout(() => {
+                bookModal.classList.add('is-open');
+            }, 180);
+        }
+
+        /**
+         * Closes the open book and smoothly slides it back onto the shelf
+         */
+        function handleCloseBook() {
+            bookModal.classList.remove('is-open');
+
+            if (activeSpineEl) {
+                const spineToReset = activeSpineEl;
+                setTimeout(() => {
+                    spineToReset.classList.remove('is-selected');
+                }, 250);
+            }
+            activeSpineEl = null;
+            activeBook = null;
+        }
+
+        /**
+         * Updates the empty page numbers, chapter headers, and prompts for the current spread
+         */
+        function updatePageSpreadUI() {
+            const leftIndex = (currentSpread - 1) * 2;
+            const rightIndex = leftIndex + 1;
+            const leftNum = leftIndex + 1;
+            const rightNum = rightIndex + 1;
+
+            const leftPageBody = document.getElementById('leftPageBody');
+            const rightPageBody = document.getElementById('rightPageBody');
+            const leftPageStatus = document.getElementById('leftPageStatus');
+            const rightPageStatus = document.getElementById('rightPageStatus');
+
+            const hasPages = activeBook?.pages && activeBook.pages.length > 0;
+
+            if (hasPages) {
+                const leftImgUrl = activeBook.pages[leftIndex];
+                const rightImgUrl = activeBook.pages[rightIndex];
+
+                document.getElementById('leftPageNum').textContent = leftNum;
+                document.getElementById('rightPageNum').textContent = rightImgUrl ? rightNum : 'End';
+                document.getElementById('chapterIndicator').textContent = `CHAPTER 1`;
+                spreadCounter.textContent = `Spread ${currentSpread} of ${totalSpreads}`;
+
+                // Render Left Page Image
+                leftPageBody.classList.remove('empty-page-lines');
+                leftPageBody.innerHTML = leftImgUrl
+                    ? `<img src="${leftImgUrl}" loading="lazy" decoding="async" alt="${activeBook.title} Page ${leftNum}" onerror="this.onerror=null;this.src='https://placehold.co/400x600/f7f3e8/57534e?text=Page+${leftNum}';" class="max-h-full max-w-full object-contain rounded shadow-sm select-none">`
+                    : `<p class="font-serif italic text-lg text-stone-400/90 select-none">Blank Leaf</p>`;
+                leftPageStatus.textContent = leftImgUrl ? `Page ${leftNum} of ${activeBook.pages.length}` : 'Blank Leaf';
+
+                // Render Right Page Image
+                if (rightImgUrl) {
+                    rightPageBody.classList.remove('empty-page-lines');
+                    rightPageBody.innerHTML = `<img src="${rightImgUrl}" loading="lazy" decoding="async" alt="${activeBook.title} Page ${rightNum}" onerror="this.onerror=null;this.src='https://placehold.co/400x600/f7f3e8/57534e?text=Page+${rightNum}';" class="max-h-full max-w-full object-contain rounded shadow-sm select-none">`;
+                    rightPageStatus.textContent = `Page ${rightNum} of ${activeBook.pages.length}`;
+                } else {
+                    rightPageBody.classList.add('empty-page-lines');
+                    rightPageBody.innerHTML = `<p class="font-serif italic text-lg sm:text-xl text-stone-400/90 select-none">End of Chapter 1</p>`;
+                    rightPageStatus.textContent = 'End of Volume';
+                }
+            } else {
+                // Default Empty Pages View for books awaiting content
+                document.getElementById('leftPageNum').textContent = currentSpread === 1 ? 'i' : leftNum;
+                document.getElementById('rightPageNum').textContent = currentSpread === 1 ? '1' : rightNum;
+                document.getElementById('chapterIndicator').textContent = `SECTION ${currentSpread}`;
+                spreadCounter.textContent = `Spread ${currentSpread} of ${totalSpreads}`;
+
+                leftPageBody.classList.add('empty-page-lines');
+                rightPageBody.classList.add('empty-page-lines');
+
+                const leftText = currentSpread === 1
+                    ? `"${activeBook?.title}" — Frontispiece & Dedication`
+                    : `Page ${leftNum} — Blank Leaf`;
+                const rightText = currentSpread === 1
+                    ? "Chapter I — Empty Page Ready for Content"
+                    : `Page ${rightNum} — Blank Leaf`;
+
+                leftPageBody.innerHTML = `
+                    <p id="leftPagePrompt" class="font-serif italic text-lg sm:text-xl text-stone-400/90 select-none">
+                        ${leftText}
+                    </p>
+                `;
+                rightPageBody.innerHTML = `
+                    <div class="w-12 h-12 rounded-full border border-stone-300 flex items-center justify-center mb-3 text-stone-400">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/>
+                        </svg>
+                    </div>
+                    <p id="rightPagePrompt" class="font-serif italic text-lg sm:text-xl text-stone-400/90 select-none">
+                        ${rightText}
+                    </p>
+                    <p class="text-xs text-stone-400 mt-1 select-none">
+                        Content will be added here later.
+                    </p>
+                `;
+                leftPageStatus.textContent = 'Blank Leaf';
+                rightPageStatus.textContent = 'Unwritten';
+            }
+
+            prevPageBtn.disabled = currentSpread === 1;
+            nextPageBtn.disabled = currentSpread === totalSpreads;
+        }
+
+        /**
+         * Triggers smooth page turn animation
+         */
+        function turnPage(direction) {
+            if (direction === 'next' && currentSpread < totalSpreads) {
+                currentSpread++;
+                bookSpread.classList.remove('anim-flip-next', 'anim-flip-prev');
+                void bookSpread.offsetWidth; // Force reflow
+                bookSpread.classList.add('anim-flip-next');
+                updatePageSpreadUI();
+            } else if (direction === 'prev' && currentSpread > 1) {
+                currentSpread--;
+                bookSpread.classList.remove('anim-flip-next', 'anim-flip-prev');
+                void bookSpread.offsetWidth; // Force reflow
+                bookSpread.classList.add('anim-flip-prev');
+                updatePageSpreadUI();
+            }
+        }
+
+        // Event Listeners
+        searchInput.addEventListener('input', renderShelves);
+        clearSearchBtn.addEventListener('click', () => {
+            searchInput.value = '';
+            searchInput.focus();
+            renderShelves();
+        });
+        categoryFilter.addEventListener('change', renderShelves);
+        closeBookBtn.addEventListener('click', handleCloseBook);
+        prevPageBtn.addEventListener('click', () => turnPage('prev'));
+        nextPageBtn.addEventListener('click', () => turnPage('next'));
+
+        // Close modal when clicking outside the open book
+        bookModal.addEventListener('click', (e) => {
+            if (e.target === bookModal) {
+                handleCloseBook();
+            }
+        });
+
+        // Keyboard navigation (Escape to close, Left/Right arrows to flip pages)
+        document.addEventListener('keydown', (e) => {
+            if (!activeBook) return;
+            if (e.key === 'Escape') handleCloseBook();
+            if (e.key === 'ArrowRight') turnPage('next');
+            if (e.key === 'ArrowLeft') turnPage('prev');
+        });
+
+        // Responsive shelf re-layout on window resize
+        let resizeTimer;
+        window.addEventListener('resize', () => {
+            clearTimeout(resizeTimer);
+            resizeTimer = setTimeout(renderShelves, 150);
+        });
+
+        // Initialize Library on Load
+        window.addEventListener('DOMContentLoaded', renderShelves);
+    </script>
+</body>
+</html>

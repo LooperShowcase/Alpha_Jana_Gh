@@ -1,0 +1,588 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <link rel="stylesheet" href="style.css">
+  <meta charset="UTF-8">
+  <title>Water Treatment & Purification</title>
+  <style>
+    body {
+      font-family: 'Inter', Arial, sans-serif;
+      padding: 20px;
+      min-height: 100vh;
+      overflow-x: hidden;
+      background-color: #041e30;
+      color: #f0f9ff;
+      margin: 0;
+    }
+
+    /* ==========================================================================
+       1. FULL-SCREEN UNDERWATER BACKGROUND CONTAINER
+       ========================================================================== */
+    .underwater-bg {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      z-index: -1;
+      pointer-events: none;
+      overflow: hidden;
+      background: linear-gradient(
+        180deg,
+        #0ea5e9 0%,
+        #0369a1 22%,
+        #075985 48%,
+        #0c4a6e 75%,
+        #041e30 100%
+      );
+    }
+
+    .water-surface-glow {
+      position: absolute;
+      top: -10%;
+      left: -10%;
+      width: 120%;
+      height: 35%;
+      background: radial-gradient(
+        ellipse at 50% 0%,
+        rgba(186, 230, 253, 0.45) 0%,
+        rgba(56, 189, 248, 0.15) 45%,
+        transparent 75%
+      );
+      animation: surfacePulse 8s ease-in-out infinite alternate;
+    }
+
+    /* ==========================================================================
+       2. ANIMATED LIGHT RAYS (GOD RAYS)
+       ========================================================================== */
+    .light-rays {
+      position: absolute;
+      top: -15%;
+      left: -10%;
+      width: 120%;
+      height: 85%;
+      opacity: 0.55;
+      transform-origin: top center;
+      background: repeating-linear-gradient(
+        105deg,
+        transparent 0%,
+        transparent 6%,
+        rgba(186, 230, 253, 0.12) 9%,
+        rgba(224, 242, 254, 0.22) 11%,
+        rgba(186, 230, 253, 0.08) 13%,
+        transparent 18%
+      );
+      mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 1) 10%, rgba(0, 0, 0, 0) 90%);
+      -webkit-mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 1) 10%, rgba(0, 0, 0, 0) 90%);
+      animation: raySway 14s ease-in-out infinite alternate;
+    }
+
+    .light-rays-secondary {
+      position: absolute;
+      top: -15%;
+      left: -5%;
+      width: 110%;
+      height: 75%;
+      opacity: 0.35;
+      transform-origin: top center;
+      background: repeating-linear-gradient(
+        98deg,
+        transparent 0%,
+        transparent 10%,
+        rgba(125, 211, 252, 0.15) 14%,
+        transparent 22%
+      );
+      mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 1) 5%, rgba(0, 0, 0, 0) 85%);
+      -webkit-mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 1) 5%, rgba(0, 0, 0, 0) 85%);
+      animation: raySwayReverse 19s ease-in-out infinite alternate;
+    }
+
+    /* ==========================================================================
+       3. TRANSLUCENT GLOWING BUBBLES
+       ========================================================================== */
+    .bubbles-layer {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+    }
+
+    .bubble {
+      position: absolute;
+      bottom: -60px;
+      border-radius: 50%;
+      background: radial-gradient(
+        circle at 30% 30%,
+        rgba(255, 255, 255, 0.55) 0%,
+        rgba(186, 230, 253, 0.18) 35%,
+        rgba(125, 211, 252, 0.06) 70%,
+        rgba(255, 255, 255, 0.32) 100%
+      );
+      box-shadow:
+        inset 0 0 6px rgba(255, 255, 255, 0.45),
+        0 0 10px rgba(125, 211, 252, 0.25);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      will-change: transform, opacity;
+      animation: floatUp var(--duration, 12s) linear var(--delay, 0s) infinite;
+    }
+
+    .bubble::after {
+      content: '';
+      position: absolute;
+      top: 18%;
+      left: 22%;
+      width: 24%;
+      height: 24%;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.75);
+    }
+
+    @keyframes surfacePulse {
+      0% { opacity: 0.75; transform: scaleX(1); }
+      100% { opacity: 1; transform: scaleX(1.06); }
+    }
+
+    @keyframes raySway {
+      0% { transform: skewX(-4deg) translateX(-1.5%); }
+      100% { transform: skewX(4deg) translateX(1.5%); }
+    }
+
+    @keyframes raySwayReverse {
+      0% { transform: skewX(3deg) translateX(1%); }
+      100% { transform: skewX(-5deg) translateX(-2%); }
+    }
+
+    @keyframes floatUp {
+      0% {
+        transform: translate3d(0, 0, 0) scale(0.85);
+        opacity: 0;
+      }
+      10% {
+        opacity: var(--max-opacity, 0.7);
+      }
+      25% {
+        transform: translate3d(var(--sway, 18px), -28vh, 0) scale(0.92);
+      }
+      50% {
+        transform: translate3d(calc(var(--sway, 18px) * -0.8), -56vh, 0) scale(0.98);
+      }
+      75% {
+        transform: translate3d(calc(var(--sway, 18px) * 0.6), -84vh, 0) scale(1.02);
+        opacity: var(--max-opacity, 0.7);
+      }
+      100% {
+        transform: translate3d(calc(var(--sway, 18px) * -0.4), -115vh, 0) scale(1.05);
+        opacity: 0;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .light-rays,
+      .light-rays-secondary,
+      .water-surface-glow {
+        animation: none;
+      }
+      .bubble {
+        animation-duration: 30s;
+      }
+    }
+
+    /* ==========================================================================
+       4. MAIN CONTENT & GAME STYLES
+       ========================================================================== */
+    .container {
+      background: rgba(255, 255, 255, 0.92);
+      max-width: 700px;
+      margin: 20px auto;
+      padding: 25px;
+      border-radius: 15px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+      color: #222;
+    }
+    .info-text {
+      font-size: 16px;
+      line-height: 1.6;
+      text-align: left;
+      margin-bottom: 25px;
+    }
+    .game-box {
+      border-top: 2px solid #ccc;
+      padding-top: 20px;
+      text-align: center;
+    }
+    .water-tank {
+      width: 100%;
+      height: 110px;
+      background-color: #5c4033;
+      border: 3px solid #333;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: white;
+      font-weight: bold;
+      font-size: 18px;
+      margin: 15px 0;
+      transition: background-color 0.6s ease;
+      padding: 10px;
+      box-sizing: border-box;
+    }
+    .btn {
+      padding: 12px 16px;
+      margin: 6px;
+      font-size: 15px;
+      border: none;
+      border-radius: 8px;
+      background-color: #0077b6;
+      color: white;
+      cursor: pointer;
+    }
+    .btn:hover {
+      background-color: #023e8a;
+    }
+    .reset-btn {
+      background-color: #e63946;
+    }
+    .reset-btn:hover {
+      background-color: #b51724;
+    }
+    #status {
+      margin-top: 15px;
+      padding: 14px;
+      background: #f1f8ff;
+      border: 2px dashed #00a8ff;
+      border-radius: 10px;
+      font-size: 16px;
+      min-height: 45px;
+    }
+    .nav-links {
+      margin-top: 25px;
+      text-align: center;
+    }
+    .nav-links a {
+      margin: 0 15px;
+      font-weight: bold;
+      color: #0077b6;
+      text-decoration: none;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Underwater Background Elements -->
+  <div class="underwater-bg">
+    <div class="water-surface-glow"></div>
+    <div class="light-rays"></div>
+    <div class="light-rays-secondary"></div>
+    <div class="bubbles-layer" id="bubbles-layer"></div>
+  </div>
+
+  <div class="container">
+    <h1>🚰 How Water Is Cleaned</h1>
+
+    <!-- Information Paragraph -->
+    <p class="info-text">
+      To make water safe for human use, it goes through a multi-step municipal treatment process before reaching our taps, alongside separate systems for wastewater and home purification. At drinking water treatment plants, water from rivers or lakes first passes through screens to remove large debris, followed by coagulation and flocculation, where positively charged chemicals bind dirt into heavy clumps called floc that sink to the bottom during sedimentation. The clearer water then moves through layers of sand, gravel, and charcoal during filtration to trap microscopic particles, and finishes with disinfection using chlorine or ultraviolet light to kill remaining bacteria and viruses. Meanwhile, used sewage undergoes primary settling, secondary bacterial breakdown of organic waste, and tertiary disinfection before returning safely to the environment, while individuals can also purify water at home through boiling, activated carbon filters, or reverse osmosis.
+    </p>
+
+    <!-- Water Cleaning Game -->
+    <div class="game-box">
+      <h2>🧪 Water Treatment Plant Simulator</h2>
+      <p>Clean the dirty river water! Click the <b>4 steps in the correct real-life order</b>:</p>
+
+      <!-- Visual Water Tank -->
+      <div id="tank" class="water-tank">
+        🪵🍂 Muddy River Water (Leaves, Dirt & Germs)
+      </div>
+
+      <!-- Step Buttons (Scrambled Order) -->
+      <div>
+        <button class="btn" onclick="cleanStep(3)">⏳ Filtration (Sand & Charcoal)</button>
+        <button class="btn" onclick="cleanStep(1)">🕸️ Screening (Remove Debris)</button>
+        <button class="btn" onclick="cleanStep(4)">☀️ Disinfection (Chlorine / UV)</button>
+        <button class="btn" onclick="cleanStep(2)">🧪 Coagulation & Sedimentation</button>
+      </div>
+
+      <br>
+      <button class="btn reset-btn" onclick="resetTank()">🔄 Get New Dirty Water</button>
+
+      <!-- Feedback Box -->
+      <div id="status">
+        Step 1 Hint: Start by blocking big trash, leaves, and sticks!
+      </div>
+    </div>
+
+    <!-- Navigation Links -->
+    <div class="nav-links">
+      <a href="index.html">⬅ Page 1</a>
+      <a href="watinf.html">⬅ Page 2</a>
+    </div>
+  </div>
+<!-- FLOATING MORPHING MEDIA WIDGET -->
+<div id="mediaWidget" class="media-widget" role="region" aria-label="Audio Player">
+    <div id="widgetPill" class="widget-pill">
+        <div class="pill-left">
+            <div class="eq-bars">
+                <span></span><span></span><span></span>
+            </div>
+            <span id="pillLabel">Play Music</span>
+        </div>
+        <span>▲</span>
+    </div>
+
+    <div class="widget-panel">
+        <div class="panel-header">
+            <span class="panel-badge">Media Center</span>
+            <button id="minimizeBtn" class="minimize-btn" title="Minimize player" aria-label="Minimize">−</button>
+        </div>
+
+        <div class="now-playing">
+            <p id="trackTitle" class="track-title">Song 1</p>
+            <p id="trackSubtitle" class="track-subtitle">Local Track 1</p>
+        </div>
+
+        <div class="progress-area">
+            <input id="progressBar" class="progress-bar" type="range" min="0" max="100" value="0" />
+            <div class="time-row">
+                <span id="currentTime">0:00</span>
+                <span id="durationTime">0:00</span>
+            </div>
+        </div>
+
+        <div class="controls-row">
+            <button id="loopBtn" class="ctrl-btn active" title="Toggle Loop">🔁</button>
+            <button id="prevBtn" class="ctrl-btn" title="Previous Track">⏮</button>
+            <button id="playPauseBtn" class="play-pause-btn" title="Play / Pause">▶</button>
+            <button id="nextBtn" class="ctrl-btn" title="Next Track">⏭</button>
+            <button id="muteBtn" class="ctrl-btn" title="Mute / Unmute">🔊</button>
+        </div>
+
+        <div class="volume-row">
+            <span>Vol</span>
+            <input id="volumeSlider" class="volume-slider" type="range" min="0" max="1" step="0.01" value="0.8" />
+        </div>
+
+        <div id="playlistContainer" class="playlist"></div>
+    </div>
+</div>
+
+<audio id="audioEngine" preload="metadata" loop></audio>
+<script>
+(function () {
+  const tracks = [
+    { title: "Billie Jean", subtitle: "song1.mp3", src: "song1.mp3" },
+    { title: "Bohemian Rhaspsody", subtitle: "song2.mp3", src: "song2.mp3" },
+    { title: "Don't Stop Believin'", subtitle: "song3.mp3", src: "song3.mp3" },
+    { title: "I Will Always Love You", subtitle: "song4.mp3", src: "song4.mp3" },
+    { title: "Here Comes the Sun", subtitle: "song5.mp3", src: "song5.mp3" },
+    { title: "Take On Me", subtitle: "song6.mp3", src: "song6.mp3" },
+    { title: "Livin' on a Prayer", subtitle: "song7.mp3", src: "song7.mp3" },
+    { title: "Stand by Me", subtitle: "song8.mp3", src: "song8.mp3" },
+    { title: "Shape of You", subtitle: "song9.mp3", src: "song9.mp3" },
+    { title: "Sweet Caroline", subtitle: "song10.mp3", src: "song10.mp3" },
+    { title: "Mr. Brightside", subtitle: "song11.mp3", src: "song11.mp3" },
+    { title: "I Wanna Dance with Somebody", subtitle: "song12.mp3", src: "song12.mp3" },
+    { title: "Moonwalk", subtitle: "song13.mp3", src: "song13.mp3" },
+    { title: "Billie Jean", subtitle: "song14.mp3", src: "song14.mp3" },
+    { title: "Nam ya grgawe (نام يا جرجاوي)", subtitle: "song15.mp3", src: "song15.mp3" },
+    { title: "Baba jable baloon (بابا جبلي بالون)", subtitle: "song16.mp3", src: "song16.mp3" },
+    { title: "Weenek ya shams (وينك يا شمس)", subtitle: "song17.mp3", src: "song17.mp3" }
+  ];
+
+  const widget = document.getElementById("mediaWidget");
+  const widgetPill = document.getElementById("widgetPill");
+  const minimizeBtn = document.getElementById("minimizeBtn");
+  const pillLabel = document.getElementById("pillLabel");
+
+  const audio = document.getElementById("audioEngine");
+  const trackTitle = document.getElementById("trackTitle");
+  const trackSubtitle = document.getElementById("trackSubtitle");
+  const playPauseBtn = document.getElementById("playPauseBtn");
+  const prevBtn = document.getElementById("prevBtn");
+  const nextBtn = document.getElementById("nextBtn");
+  const loopBtn = document.getElementById("loopBtn");
+  const muteBtn = document.getElementById("muteBtn");
+  const progressBar = document.getElementById("progressBar");
+  const currentTimeEl = document.getElementById("currentTime");
+  const durationTimeEl = document.getElementById("durationTime");
+  const volumeSlider = document.getElementById("volumeSlider");
+  const playlistContainer = document.getElementById("playlistContainer");
+
+  let currentIndex = 0;
+  let isLooping = true;
+  audio.loop = isLooping;
+  loopBtn.classList.toggle("active", isLooping);
+
+  function formatTime(sec) {
+    if (isNaN(sec)) return "0:00";
+    const m = Math.floor(sec / 60);
+    const s = Math.floor(sec % 60).toString().padStart(2, "0");
+    return `${m}:${s}`;
+  }
+
+  function renderPlaylist() {
+    playlistContainer.innerHTML = "";
+    tracks.forEach((track, idx) => {
+      const item = document.createElement("div");
+      item.className = "playlist-item" + (idx === currentIndex ? " selected" : "");
+
+      const titleSpan = document.createElement("span");
+      titleSpan.textContent = track.title;
+
+      const iconSpan = document.createElement("span");
+      iconSpan.textContent = idx === currentIndex ? "♪" : "";
+
+      item.append(titleSpan, iconSpan);
+      item.addEventListener("click", () => loadTrack(idx, true));
+      playlistContainer.appendChild(item);
+    });
+  }
+
+  function loadTrack(index, autoplay = false) {
+    currentIndex = (index + tracks.length) % tracks.length;
+    const track = tracks[currentIndex];
+    audio.src = track.src;
+    trackTitle.textContent = track.title;
+    trackSubtitle.textContent = track.subtitle;
+    pillLabel.textContent = track.title;
+    renderPlaylist();
+    if (autoplay) audio.play().catch(() => {});
+  }
+
+  widgetPill.addEventListener("click", () => widget.classList.add("expanded"));
+  minimizeBtn.addEventListener("click", (e) => {
+    e.stopPropagation();
+    widget.classList.remove("expanded");
+  });
+
+  playPauseBtn.addEventListener("click", () => {
+    if (audio.paused) audio.play().catch(() => {});
+    else audio.pause();
+  });
+
+  audio.addEventListener("play", () => {
+    playPauseBtn.textContent = "❚❚";
+    widget.classList.add("playing");
+  });
+
+  audio.addEventListener("pause", () => {
+    playPauseBtn.textContent = "▶";
+    widget.classList.remove("playing");
+  });
+
+  prevBtn.addEventListener("click", () => loadTrack(currentIndex - 1, true));
+  nextBtn.addEventListener("click", () => loadTrack(currentIndex + 1, true));
+
+  loopBtn.addEventListener("click", () => {
+    isLooping = !isLooping;
+    audio.loop = isLooping;
+    loopBtn.classList.toggle("active", isLooping);
+  });
+
+  audio.addEventListener("ended", () => {
+    if (!isLooping) loadTrack(currentIndex + 1, true);
+  });
+
+  audio.addEventListener("timeupdate", () => {
+    if (audio.duration) {
+      progressBar.value = (audio.currentTime / audio.duration) * 100;
+      currentTimeEl.textContent = formatTime(audio.currentTime);
+      durationTimeEl.textContent = formatTime(audio.duration);
+    }
+  });
+
+  progressBar.addEventListener("input", () => {
+    if (audio.duration) {
+      audio.currentTime = (progressBar.value / 100) * audio.duration;
+    }
+  });
+
+  audio.volume = 0.8;
+  volumeSlider.value = 0.8;
+  volumeSlider.addEventListener("input", () => {
+    audio.volume = volumeSlider.value;
+    audio.muted = audio.volume === 0;
+    muteBtn.textContent = audio.muted ? "🔇" : "🔊";
+  });
+
+  muteBtn.addEventListener("click", () => {
+    audio.muted = !audio.muted;
+    muteBtn.textContent = audio.muted ? "🔇" : "🔊";
+  });
+
+  loadTrack(0, false);
+})();
+</script>
+  <script>
+    let currentStep = 0;
+
+    function cleanStep(stepClicked) {
+      const tank = document.getElementById("tank");
+      const status = document.getElementById("status");
+
+      if (stepClicked === currentStep + 1) {
+        currentStep++;
+
+        if (currentStep === 1) {
+          tank.style.backgroundColor = "#7f5539";
+          tank.innerHTML = "🟤 Screened Water (Big leaves & trash removed, still muddy)";
+          status.innerHTML = "✅ <b>Step 1 Complete!</b> Screens caught the sticks and trash. What binds the tiny dirt into heavy clumps?";
+        } 
+        else if (currentStep === 2) {
+          tank.style.backgroundColor = "#b08968";
+          tank.innerHTML = "🌫️ Settled Water (Floc sank to the bottom, still cloudy)";
+          status.innerHTML = "✅ <b>Step 2 Complete!</b> Chemicals formed floc and dirt sank to the bottom. How do we trap microscopic particles?";
+        } 
+        else if (currentStep === 3) {
+          tank.style.backgroundColor = "#48cae4";
+          tank.innerHTML = "💧 Clear Water (Looks clean, but invisible germs remain!)";
+          status.innerHTML = "✅ <b>Step 3 Complete!</b> Sand, gravel, and charcoal made the water crystal clear! One final step to kill invisible bacteria and viruses.";
+        } 
+        else if (currentStep === 4) {
+          tank.style.backgroundColor = "#0096c7";
+          tank.innerHTML = "🚰✨ 100% Safe Tap Water (Ready to Drink!)";
+          status.innerHTML = "🎉 <b>YOU DID IT!</b> Chlorine/UV light killed all germs. The water is now safe to drink!";
+        }
+      } 
+      else if (stepClicked <= currentStep) {
+        status.innerHTML = "⚠️ You already completed that step! Move to the next stage.";
+      } 
+      else {
+        status.innerHTML = "❌ <b>Wrong order!</b> If you skip steps, dirt or trash will clog the filters. Try the previous step first!";
+      }
+    }
+
+    function resetTank() {
+      currentStep = 0;
+      const tank = document.getElementById("tank");
+      tank.style.backgroundColor = "#5c4033";
+      tank.innerHTML = "🪵🍂 Muddy River Water (Leaves, Dirt & Germs)";
+      document.getElementById("status").innerHTML = "Tank refilled with dirty river water! Click the 4 steps in order to clean it.";
+    }
+
+    // Generate animated bubbles for the underwater background
+    function createBubbles() {
+      const container = document.getElementById("bubbles-layer");
+      const bubbleCount = 25;
+
+      for (let i = 0; i < bubbleCount; i++) {
+        const bubble = document.createElement("div");
+        bubble.classList.add("bubble");
+
+        const size = Math.random() * 25 + 8; // 8px to 33px
+        bubble.style.width = `${size}px`;
+        bubble.style.height = `${size}px`;
+        bubble.style.left = `${Math.random() * 100}%`;
+        bubble.style.setProperty("--duration", `${Math.random() * 10 + 8}s`);
+        bubble.style.setProperty("--delay", `${Math.random() * 10}s`);
+        bubble.style.setProperty("--sway", `${(Math.random() - 0.5) * 50}px`);
+        bubble.style.setProperty("--max-opacity", `${Math.random() * 0.5 + 0.3}`);
+
+        container.appendChild(bubble);
+      }
+    }
+
+    createBubbles();
+  </script>
+
+</body>
+</html>

@@ -1,0 +1,549 @@
+body {
+  font-family: "Inter", sans-serif;
+  min-height: 100vh;
+  overflow-x: hidden;
+  background-color: #02111b;
+  color: #f0f9ff;
+}
+
+/* ==========================================================================
+           1. FULL-SCREEN UNDERWATER BACKGROUND CONTAINER
+           Fixed positioning and pointer-events: none ensure it stays behind 
+           your website content without blocking clicks, text selection, or scrolling.
+           ========================================================================== */
+.underwater-bg {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  z-index: -1;
+  pointer-events: none;
+  overflow: hidden;
+  /* Deep ocean linear gradient from sunlit turquoise-blue surface to abyssal navy */
+  background: linear-gradient(
+    180deg,
+    #0ea5e9 0%,
+    #0369a1 22%,
+    #075985 48%,
+    #0c4a6e 75%,
+    #041e30 100%
+  );
+}
+
+/* Subtle surface glow at the very top edge */
+.water-surface-glow {
+  position: absolute;
+  top: -10%;
+  left: -10%;
+  width: 120%;
+  height: 35%;
+  background: radial-gradient(
+    ellipse at 50% 0%,
+    rgba(186, 230, 253, 0.45) 0%,
+    rgba(56, 189, 248, 0.15) 45%,
+    transparent 75%
+  );
+  animation: surfacePulse 8s ease-in-out infinite alternate;
+}
+
+/* ==========================================================================
+           2. ANIMATED LIGHT RAYS (GOD RAYS)
+           Angled translucent gradients gently shimmering from the water's surface
+           ========================================================================== */
+.light-rays {
+  position: absolute;
+  top: -15%;
+  left: -10%;
+  width: 120%;
+  height: 85%;
+  opacity: 0.55;
+  transform-origin: top center;
+  background: repeating-linear-gradient(
+    105deg,
+    transparent 0%,
+    transparent 6%,
+    rgba(186, 230, 253, 0.12) 9%,
+    rgba(224, 242, 254, 0.22) 11%,
+    rgba(186, 230, 253, 0.08) 13%,
+    transparent 18%
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 1) 10%,
+    rgba(0, 0, 0, 0) 90%
+  );
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 1) 10%,
+    rgba(0, 0, 0, 0) 90%
+  );
+  animation: raySway 14s ease-in-out infinite alternate;
+}
+
+.light-rays-secondary {
+  position: absolute;
+  top: -15%;
+  left: -5%;
+  width: 110%;
+  height: 75%;
+  opacity: 0.35;
+  transform-origin: top center;
+  background: repeating-linear-gradient(
+    98deg,
+    transparent 0%,
+    transparent 10%,
+    rgba(125, 211, 252, 0.15) 14%,
+    transparent 22%
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 1) 5%,
+    rgba(0, 0, 0, 0) 85%
+  );
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 1) 5%,
+    rgba(0, 0, 0, 0) 85%
+  );
+  animation: raySwayReverse 19s ease-in-out infinite alternate;
+}
+
+/* ==========================================================================
+           3. TRANSLUCENT GLOWING BUBBLES
+           ========================================================================== */
+.bubbles-layer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.bubble {
+  position: absolute;
+  bottom: -60px;
+  border-radius: 50%;
+  /* Translucent inner body + crisp rim highlight + subtle outer glow */
+  background: radial-gradient(
+    circle at 30% 30%,
+    rgba(255, 255, 255, 0.55) 0%,
+    rgba(186, 230, 253, 0.18) 35%,
+    rgba(125, 211, 252, 0.06) 70%,
+    rgba(255, 255, 255, 0.32) 100%
+  );
+  box-shadow:
+    inset 0 0 6px rgba(255, 255, 255, 0.45),
+    0 0 10px rgba(125, 211, 252, 0.25);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  will-change: transform, opacity;
+  animation: floatUp var(--duration, 12s) linear var(--delay, 0s) infinite;
+}
+
+/* Small specular highlight dot inside each bubble */
+.bubble::after {
+  content: "";
+  position: absolute;
+  top: 18%;
+  left: 22%;
+  width: 24%;
+  height: 24%;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.75);
+}
+
+/* ==========================================================================
+           KEYFRAME ANIMATIONS
+           ========================================================================== */
+@keyframes surfacePulse {
+  0% {
+    opacity: 0.75;
+    transform: scaleX(1);
+  }
+  100% {
+    opacity: 1;
+    transform: scaleX(1.06);
+  }
+}
+
+@keyframes raySway {
+  0% {
+    transform: skewX(-4deg) translateX(-1.5%);
+  }
+  100% {
+    transform: skewX(4deg) translateX(1.5%);
+  }
+}
+
+@keyframes raySwayReverse {
+  0% {
+    transform: skewX(3deg) translateX(1%);
+  }
+  100% {
+    transform: skewX(-5deg) translateX(-2%);
+  }
+}
+
+/* Smooth vertical rise with gentle organic horizontal sway */
+@keyframes floatUp {
+  0% {
+    transform: translate3d(0, 0, 0) scale(0.85);
+    opacity: 0;
+  }
+  10% {
+    opacity: var(--max-opacity, 0.7);
+  }
+  25% {
+    transform: translate3d(var(--sway, 18px), -28vh, 0) scale(0.92);
+  }
+  50% {
+    transform: translate3d(calc(var(--sway, 18px) * -0.8), -56vh, 0) scale(0.98);
+  }
+  75% {
+    transform: translate3d(calc(var(--sway, 18px) * 0.6), -84vh, 0) scale(1.02);
+    opacity: var(--max-opacity, 0.7);
+  }
+  100% {
+    transform: translate3d(calc(var(--sway, 18px) * -0.4), -115vh, 0)
+      scale(1.05);
+    opacity: 0;
+  }
+}
+
+/* Respect user reduced-motion preferences */
+@media (prefers-reduced-motion: reduce) {
+  .light-rays,
+  .light-rays-secondary,
+  .water-surface-glow {
+    animation: none;
+  }
+  .bubble {
+    animation-duration: 30s;
+  }
+}
+
+body {
+  margin: 0;
+  font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+  color: white;
+}
+
+.navbar {
+  display: flex;
+  justify-content: center;
+  gap: 25px;
+  padding: 18px;
+  background: rgba(0, 20, 45, 0.5);
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+.navbar a {
+  color: white;
+  text-decoration: none;
+  font-weight: 600;
+  padding: 8px 16px;
+  border-radius: 20px;
+  transition: 0.3s;
+}
+
+.navbar a:hover {
+  background: rgba(255, 255, 255, 0.2);
+}
+
+.glass-card {
+  max-width: 800px;
+  margin: 50px auto;
+  padding: 40px;
+  background: rgba(0, 30, 60, 0.45);
+  backdrop-filter: blur(12px);
+  border-radius: 20px;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+}
+.water-img {
+  border-radius: 15px;
+  margin-top: 15px;
+  max-width: 100%;
+}
+/* --- Floating Morphing Media Widget --- */
+.media-widget {
+  position: fixed;
+  bottom: 24px;
+  right: 24px;
+  width: 175px;
+  height: 52px;
+  background: rgba(10, 28, 46, 0.82);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(125, 211, 252, 0.25);
+  border-radius: 26px;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45), 0 0 20px rgba(56, 189, 248, 0.2);
+  color: #f8fafc;
+  overflow: hidden;
+  z-index: 9999;
+  cursor: pointer;
+  font-family: 'Inter', system-ui, sans-serif;
+  transition:
+    width 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+    height 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+    border-radius 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.3s ease;
+}
+
+.media-widget:not(.expanded):hover {
+  border-color: rgba(56, 189, 248, 0.6);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.55), 0 0 25px rgba(56, 189, 248, 0.35);
+}
+
+.media-widget.expanded {
+  width: 340px;
+  height: 410px;
+  border-radius: 22px;
+  cursor: default;
+}
+
+.widget-pill {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 18px;
+  opacity: 1;
+  transition: opacity 0.2s ease;
+  pointer-events: auto;
+}
+
+.media-widget.expanded .widget-pill {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.pill-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.eq-bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 3px;
+  height: 14px;
+  flex-shrink: 0;
+}
+
+.eq-bars span {
+  display: block;
+  width: 3px;
+  height: 5px;
+  background: #38bdf8;
+  border-radius: 2px;
+  transition: height 0.2s ease;
+}
+
+.media-widget.playing .eq-bars span:nth-child(1) { animation: eq 0.7s infinite ease-in-out alternate; }
+.media-widget.playing .eq-bars span:nth-child(2) { animation: eq 0.5s infinite ease-in-out alternate 0.2s; }
+.media-widget.playing .eq-bars span:nth-child(3) { animation: eq 0.8s infinite ease-in-out alternate 0.1s; }
+
+@keyframes eq {
+  0% { height: 4px; }
+  100% { height: 14px; }
+}
+
+.widget-panel {
+  position: absolute;
+  inset: 0;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  opacity: 0;
+  transform: translateY(10px);
+  pointer-events: none;
+  transition: opacity 0.3s ease 0.12s, transform 0.35s cubic-bezier(0.22, 1, 0.36, 1) 0.12s;
+}
+
+.media-widget.expanded .widget-panel {
+  opacity: 1;
+  transform: translateY(0);
+  pointer-events: auto;
+}
+
+.panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.panel-badge {
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: #38bdf8;
+  font-weight: 700;
+}
+
+.minimize-btn {
+  background: rgba(255, 255, 255, 0.08);
+  border: none;
+  color: #cbd5e1;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  font-size: 1rem;
+  transition: background 0.2s;
+}
+
+.minimize-btn:hover {
+  background: rgba(255, 255, 255, 0.18);
+  color: #fff;
+}
+
+.now-playing {
+  margin: 8px 0;
+}
+
+.track-title {
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: #ffffff;
+  margin: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.track-subtitle {
+  font-size: 0.8rem;
+  color: #94a3b8;
+  margin: 2px 0 0 0;
+}
+
+.progress-area {
+  width: 100%;
+}
+
+.progress-bar {
+  width: 100%;
+  accent-color: #38bdf8;
+  cursor: pointer;
+  height: 4px;
+}
+
+.time-row {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.72rem;
+  color: #94a3b8;
+  margin-top: 4px;
+}
+
+.controls-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 6px 0;
+}
+
+.ctrl-btn {
+  background: transparent;
+  border: none;
+  color: #cbd5e1;
+  cursor: pointer;
+  padding: 6px;
+  border-radius: 8px;
+  font-size: 1rem;
+  transition: color 0.2s, background 0.2s;
+}
+
+.ctrl-btn:hover {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.ctrl-btn.active {
+  color: #38bdf8;
+}
+
+.play-pause-btn {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: #38bdf8;
+  color: #090d16;
+  border: none;
+  font-size: 1.1rem;
+  font-weight: bold;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  box-shadow: 0 4px 15px rgba(56, 189, 248, 0.4);
+  transition: transform 0.15s ease, background 0.2s;
+}
+
+.play-pause-btn:hover {
+  transform: scale(1.06);
+  background: #7dd3fc;
+}
+
+.volume-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.85rem;
+  color: #94a3b8;
+}
+
+.volume-slider {
+  flex: 1;
+  accent-color: #38bdf8;
+  height: 4px;
+  cursor: pointer;
+}
+
+.playlist {
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  padding-top: 10px;
+  max-height: 115px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.playlist::-webkit-scrollbar {
+  width: 4px;
+}
+.playlist::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.2);
+  border-radius: 4px;
+}
+
+.playlist-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 7px 10px;
+  border-radius: 8px;
+  font-size: 0.83rem;
+  color: #cbd5e1;
+  cursor: pointer;
+  transition: background 0.2s, color 0.2s;
+}
+
+.playlist-item:hover {
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.playlist-item.selected {
+  background: rgba(56, 189, 248, 0.15);
+  color: #38bdf8;
+  font-weight: 600;
+}
